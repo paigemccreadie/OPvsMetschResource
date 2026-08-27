@@ -34,8 +34,7 @@ library(ggpattern)
 
 gut_penetration_mkd <- read.csv("gut_penetration_mkd.csv") #load data
 gut_penetration_mkd <- subset(gut_penetration_mkd, exptime == "early")
-gut_penetration_mkd$spores <- gut_penetration_mkd$embup + gut_penetration_mkd$embdw +
-    gut_penetration_mkd$penup + gut_penetration_mkd$pendw
+gut_penetration_mkd$spores <- gut_penetration_mkd$penup + gut_penetration_mkd$pendw
 gut_penetration_mkd$spores <- as.numeric(gut_penetration_mkd$spores)
 gut_penetration_mkd$coinfected <- ifelse(
     gut_penetration_mkd$parasite == "MG_MET",
@@ -142,7 +141,7 @@ gptempSE_mkd<-summarySE(data=gptemp_mkd,measurevar = 'spores', groupvars = c('fo
 SVP2_mkd <- ggplot(gut_penetration_mkd, aes(x = food, y = penetrating, fill = interaction(parasite, food), pattern= coinfected)) + 
     geom_violin_pattern(
         position = position_dodge(.8),
-        alpha = 0.5,
+        alpha = 0.8,
         pattern_fill = "grey30",
         pattern_angle = 45,
         pattern_density = 0.15,
@@ -571,7 +570,7 @@ testSVP1 <- ggplot(
 ) +
     geom_violin_pattern(
         position = position_dodge(.8),
-        alpha = 0.5,
+        alpha = 0.8,
         pattern_fill = "grey30",
         pattern_angle = 45,
         pattern_density = 0.15,
