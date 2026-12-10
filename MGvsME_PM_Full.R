@@ -383,7 +383,7 @@ hist(InfNoZero_mkd$M,
      breaks=10)
 
 mature_burden2_mkd<-lm(M~parasite*food,data=InfNoZero_mkd) # creates a linear model
-summary(mature_burden2_mkd) # prints stats
+anova(mature_burden2_mkd) #print stats
 
 
 op_mkd <- par(mfrow = c(2, 2)) 
@@ -855,7 +855,7 @@ ggsave("Reproduction_plots.png", plot = reproduction_plots, width = 12, height =
 #### INFECTION PROBABILITY ####
 prevM1<-glm(infected~parasite*food,family = binomial(link = "logit"),data = subset_metsch_exposure) # makes global binomial glm model with interaction
 prevM1
-Anova(prevM1)
+anova(prevM1)
 
 
 prevSE<-summarySE(data = subset_metsch_exposure, measurevar = "infected", groupvars = c("parasite", "food"), na.rm = T) #summarizes data within treatments and calculates sd, se and ci
@@ -916,8 +916,9 @@ hist(InfNoZero$mature, #visualizes spore data with a histogram
 InfNoZero$treatment <- paste(InfNoZero$parasite,InfNoZero$food, sep="_") #creates new variable called treatment that is a combination of parasite and food
 InfNoZero.analysis<-InfNoZero[!InfNoZero$treatment == "MicG/Metsch_CYA",] #removes MicG/Metsch_CYA because it only had one observation
 
-mature_burden2<-glm(mature~treatment,data=InfNoZero.analysis) # creates generalized linear model w/ treatment
+mature_burden2<-lm(mature~treatment,data=InfNoZero.analysis) # creates generalized linear model w/ treatment
 Anova(mature_burden2)
+
 
 emmeans(mature_burden2,pairwise ~ treatment) #pairwise comparison
 
