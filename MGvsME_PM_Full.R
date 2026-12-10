@@ -214,7 +214,7 @@ hist(infected_df_mort_mkd$lifespan,
 LM_filtered_MKD_mkd<- # produces Kaplan-Meier plot for Ank Food treatments
   ggsurvplot(survfit(Surv(lifespan,   status) ~ parasite +food, data = infected_df_mort_mkd),
              conf.int=F,
-             xlim = c(0, 30),
+             xlim = c(0, 25),
              linetype = "parasite"
              )
 LM_filtered_MKD_mkd$plot<-LM_filtered_MKD_mkd$plot+
@@ -227,7 +227,7 @@ LM_filtered_MKD_mkd$plot<-LM_filtered_MKD_mkd$plot+
   ylab("Survival probability")+
   ggtitle("Experiment 1\n Infected with AM")+
   scale_y_continuous(limits=c(0,1.05),expand = c(0,0))+
-  scale_x_continuous(limits = c(0,30), expand = c(0,0))+
+  scale_x_continuous(limits = c(0,25), expand = expansion(mult = c(0.05, 0.07)))+
     scale_linetype_manual(values = c("MET" = "solid",
                                      "MG_MET" = "22"))+
     guides(
@@ -249,7 +249,7 @@ LM_filtered_MKD_mkd$plot<-LM_filtered_MKD_mkd$plot+
         axis.title.y = element_text(colour = "black", size = 15))+
     geom_text(aes(x = 2.5, y = 0.9, label = "A)"), size = 6)
 
-ggsave("Kaplan_Meier_Plot_MKD.png", plot = LM_filtered_MKD_mkd$plot, width = 8.5, height = 6, units = "in", dpi = 300)
+ggsave("Kaplan_Meier_Plot_MKD.png", plot = LM_filtered_MKD_mkd$plot, width = 9, height = 6, units = "in", dpi = 300)
 LM_filtered_MKD_mkd
 
 ############################ REPRODUCTION ######################################
@@ -521,6 +521,27 @@ pathogen_label_expressions <- c(
   expression("AM"~italic(M.~aeruginosa)),
   expression("OP/AM"~italic(M.~aeruginosa))
 )
+survival_label_expressions <- c(
+  expression("AM"~italic(A.~falcatus)),
+  expression("AM"~italic(M.~aeruginosa)),
+  expression("OP/AM"~italic(A.~falcatus)),
+  expression("OP/AM"~italic(M.~aeruginosa))
+)
+
+# Explicitly map legend order to parasite and food strata so color and line
+# type match the treatment labels in the Experiment 2 survival plots.
+exp2_survival_strata <- c(
+  "parasite=Metsch, food=Ank",
+  "parasite=Metsch, food=CYA",
+  "parasite=MicG/Metsch, food=Ank",
+  "parasite=MicG/Metsch, food=CYA"
+)
+exp2_survival_colors <- c(
+  "parasite=Metsch, food=Ank" = "#09753f",
+  "parasite=Metsch, food=CYA" = "#8fdbf2",
+  "parasite=MicG/Metsch, food=Ank" = "#09753f",
+  "parasite=MicG/Metsch, food=CYA" = "#8fdbf2"
+)
 
 ###################### GUT PENETRATION ########################################
 
@@ -631,8 +652,9 @@ LM_inf2 <- # produces Kaplan-Meier plot for infected subset
 
 LM_inf2$plot <- LM_inf2$plot +
     ggplot2::annotate("text", x = 3, y = 0.9, label = "B)", size = 6) +  # Fix text annotation
-    scale_color_manual(values = c('#09753f', '#8fdbf2', '#09753f', '#8fdbf2'), 
-                       labels = pathogen_label_expressions) +
+    scale_color_manual(values = exp2_survival_colors,
+                       breaks = exp2_survival_strata,
+                       labels = survival_label_expressions) +
     xlab("Day") +
     ylab("") +
     ggtitle("Experiment 2\nInfected with AM") +
@@ -672,8 +694,9 @@ testLM_uninf$plot<-testLM_uninf$plot+
     ggplot2::annotate("text", 
                       x = 10, y = 0.2, # x and y coordinates of the text
                       label = "",size = 10)+
-    scale_color_manual(values = c('#09753f', '#8fdbf2', '#09753f', '#8fdbf2'), 
-                       labels = pathogen_label_expressions) +
+    scale_color_manual(values = exp2_survival_colors,
+                       breaks = exp2_survival_strata,
+                       labels = survival_label_expressions) +
     
     xlab("Day")+
     ylab("")+
