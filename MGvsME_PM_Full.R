@@ -29,11 +29,13 @@ library(forecast)
 library(zoo) 
 library(gridExtra)
 library(ggpattern)
+library(glmmTMB)
+library(performance)
+library(DHARMa)
 
 ###################### DATA IMPORT AND SUBSETTING ##############################
 
 gut_penetration_mkd <- read.csv("gut_penetration_mkd.csv") #load data
-gut_penetration_mkd <- subset(gut_penetration_mkd, exptime == "early")
 gut_penetration_mkd$spores <- gut_penetration_mkd$penup + gut_penetration_mkd$pendw
 gut_penetration_mkd$spores <- as.numeric(gut_penetration_mkd$spores)
 gut_penetration_mkd$coinfected <- ifelse(
@@ -107,7 +109,6 @@ InfNoZero_mkd$M <- as.numeric(InfNoZero_mkd$M)
 ###################### GUT PENETRATION ########################################
 
 gut_penetration_mkd$penetrating <- gut_penetration_mkd$penup+gut_penetration_mkd$pendw
-
 
 
 hist(gut_penetration_mkd$penetrating,
@@ -272,10 +273,12 @@ print(average_totbabies_mkd)
 # but the number of spores there is super low and so I am guessing they weren't really
 #infected, probably rather contaminated
 
-repM3_mkd <- glm(totbabies_mkd ~ parasite * food, family = poisson, data = infected_df_mkd)
-op_mkd <- par(mfrow = c(2, 2))                         # diagnostic plots
-plot(repM3_mkd)            
-par(op_mkd)
+
+repM3_mkd <- glmmTMB(totbabies_mkd ~ parasite * food, family = nbinom2, data = infected_df_mkd)
+simOutput_rep3_mkd <- simulateResiduals(fittedModel = repM3_mkd)
+plotQQunif(simOutput_rep3_mkd)
+check_overdispersion(repM3_mkd)
+
 Anova(repM3_mkd, type = 2)
 
 emmeans(repM3_mkd, pairwise ~ parasite * food)
@@ -506,7 +509,7 @@ metsch_infection$food<-as.factor(metsch_infection$food) # changes food into fact
 metsch_infection$parasite<-as.factor(metsch_infection$parasite) # changes parasite into factor
 subset_metsch_exposure <- subset(metsch_infection, (parasite == "Metsch" | parasite == "MicG/Metsch")) #subsets data into only those exposed to metsch
 
-InfNoZero <- subset(subset_metsch_exposure, !is.na(infected) & mature > 0) #subests data to only include infected individuals
+InfNoZero <- subset(subset_metsch_exposure, !is.na(infected) & mature > 5) #subests data to only include infected individuals
 InfNoZero$parasite <- factor(InfNoZero$parasite) #parasite as factor
 InfNoZero$food <- factor(InfNoZero$food) #food as factor
 
@@ -550,8 +553,6 @@ hist(gut_penetration$spores_piercing, #visualize distribution of data in a histo
      xlab = "Spores",
      ylab = "Frequency",)
 
-M2<-glm(spores_piercing~parasite*food, data = gut_penetration, family= poisson) # creates generalized linear model 
-summary(M2)# prints stats
 
 
 average_attacking <- gut_penetration %>% #calcualtes average number of attacking spores by group
@@ -559,23 +560,15 @@ average_attacking <- gut_penetration %>% #calcualtes average number of attacking
   summarize(attaching = mean(spores_piercing, na.rm = TRUE))
 print(average_attacking)
 
-op <- par(mfrow = c(2, 2)) # creates diagnostic plots
-plot(M2)             
-par(op) 
-library(glmmTMB)
 M3<-glmmTMB(spores_piercing~parasite*food, data = gut_penetration, family= nbinom2()) # creates generalized linear model
+car::Anova(M3)
 summary(M3)
-hist(resid(M3))
-library(DHARMa)
-# Simulate residuals for your model
-simulationOutput <- simulateResiduals(fittedModel = M3)
+gut_penetration$treatment <- paste(gut_penetration$food, gut_penetration$parasite)
 
-# Generate QQ plot
+
+simulationOutput <- simulateResiduals(fittedModel = M3)
 plotQQunif(simulationOutput)
 
-library(ARTool)
-M4<-art(spores_piercing~parasite*food, data = gut_penetration)
-anova(M4)
 
 gptemp<-na.omit(gut_penetration) # removes all NAs from the database (necessary for summarySE)
 gptempSE<-summarySE(data=gptemp,measurevar = 'spores_piercing', groupvars = c('food','parasite')) #summary statistics for attacking spores data
@@ -635,10 +628,10 @@ average_lifespan <- mortality_subset_inf %>% #calculates average lifespan by par
   summarize(average_lifespan = mean(lifespan, na.rm = TRUE))
 print(average_lifespan)
 
-cox_inf<- coxph(Surv(lifespan) ~ parasite*food, data = mortality_subset_inf) # setting up cox model
+cox_inf<- coxph(Surv(lifespan,status) ~ parasite*food, data = mortality_subset_inf) # setting up cox model
 Anova(cox_inf) # prints stats
 
-cox_uninf<- coxph(Surv(lifespan) ~ parasite*food, data = mortality_subset_uninf) # setting up cox model
+cox_uninf<- coxph(Surv(lifespan,status) ~ parasite*food, data = mortality_subset_uninf) # setting up cox model
 Anova(cox_uninf) # prints stats
 
 
@@ -750,19 +743,17 @@ hist(subset_totbabies_uninf$totbabies, #visualizes uninfected data with a histog
 
 
 
-repM_inf <- glm(totbabies ~ parasite * food, family = poisson, data = subset_totbabies_inf) #makes GLM with poisson distribution of infected subset
-
-op <- par(mfrow = c(2, 2)) # diagnostic plots
-plot(repM_inf)             
-par(op)
+repM_inf <- glmmTMB(totbabies ~ parasite * food, family = nbinom2(), data = subset_totbabies_inf) #makes GLM with poisson distribution of infected subset
+sim_output_repM_inf <- simulateResiduals(fittedModel = repM_inf)
+plotQQunif(sim_output_repM_inf)
 Anova(repM_inf, type = 2) #runs Anova on the glm
 
 
-repM_uninf <- glm(totbabies ~ parasite * food, family = Gamma, data = subset_totbabies_uninf) #makes GLM with poisson distribution of infected subset
-op <- par(mfrow = c(2, 2))                        # diagnostic plots
-plot(repM_uninf)             
-par(op)
+repM_uninf <- glmmTMB(totbabies ~ parasite * food, family = nbinom2, data = subset_totbabies_uninf) #makes GLM with poisson distribution of infected subset
+sim_output_repM_uninf <- simulateResiduals(fittedModel = repM_uninf)
+plotQQunif(sim_output_repM_uninf)
 Anova(repM_uninf, type = 2)
+
 emmeans_results_uninf <- emmeans(repM_uninf, pairwise ~ parasite * food) #pairwise comparisons
 emmeans_results_uninf #prints pairwise comparisons
 summary(emmeans_results_uninf$contrasts, adjust = "tukey")
@@ -916,7 +907,7 @@ hist(InfNoZero$mature, #visualizes spore data with a histogram
 InfNoZero$treatment <- paste(InfNoZero$parasite,InfNoZero$food, sep="_") #creates new variable called treatment that is a combination of parasite and food
 InfNoZero.analysis<-InfNoZero[!InfNoZero$treatment == "MicG/Metsch_CYA",] #removes MicG/Metsch_CYA because it only had one observation
 
-mature_burden2<-lm(mature~treatment,data=InfNoZero.analysis) # creates generalized linear model w/ treatment
+mature_burden2<-lm(mature~treatment,data=InfNoZero.analysis) # creates linear model w/ treatment
 Anova(mature_burden2)
 
 
